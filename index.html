@@ -1,0 +1,1713 @@
+      
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Team Dashboard</title>
+    <!-- Tailwind CSS v3 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <!-- Tailwind 配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1a56db',
+                        secondary: '#6b7280',
+                        danger: '#e02424',
+                        success: '#10b981',
+                        warning: '#f59e0b',
+                        info: '#8b5cf6',
+                        light: '#f3f4f6',
+                        dark: '#111827'
+                    },
+                    fontFamily: {
+                        inter: ['Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .card {
+                @apply bg-white rounded-lg shadow-md p-6;
+            }
+            .card-title {
+                @apply text-xl font-semibold text-dark mb-4;
+            }
+            .btn {
+                @apply px-4 py-2 rounded-md font-medium transition-all duration-200;
+            }
+            .btn-primary {
+                @apply bg-primary text-white hover:bg-primary/90;
+            }
+            .btn-outline {
+                @apply border border-gray-300 hover:bg-gray-100;
+            }
+            .dropdown {
+                @apply block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50;
+            }
+            .tab {
+                @apply px-4 py-2 font-medium border-b-2 cursor-pointer;
+            }
+            .tab-active {
+                @apply border-primary text-primary;
+            }
+            .tab-inactive {
+                @apply border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300;
+            }
+            .modal {
+                @apply fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden;
+            }
+            .modal-content {
+                @apply bg-white rounded-lg shadow-xl p-6 max-w-4xl w-full max-h-[80vh] overflow-y-auto;
+            }
+            .badge {
+                @apply px-2 py-1 text-xs font-semibold rounded-full;
+            }
+            .badge-success {
+                @apply bg-green-100 text-green-800;
+            }
+            .badge-warning {
+                @apply bg-yellow-100 text-yellow-800;
+            }
+            .badge-danger {
+                @apply bg-red-100 text-red-800;
+            }
+            .table-container {
+                @apply overflow-x-auto;
+            }
+            .table {
+                @apply min-w-full divide-y divide-gray-200;
+            }
+            .table th {
+                @apply px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider;
+            }
+            .table td {
+                @apply px-6 py-4 whitespace-nowrap text-sm text-gray-500;
+            }
+            .table tr:nth-child(even) {
+                @apply bg-gray-50;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 font-inter">
+    <!-- 页面标题 -->
+    <header class="bg-white shadow-sm">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-dark">Test Team Dashboard</h1>
+            <div class="flex items-center space-x-4">
+                <button class="btn btn-outline flex items-center">
+                    <i class="fa fa-refresh mr-2"></i> Refresh
+                </button>
+                <div class="relative">
+                    <button class="flex items-center space-x-2">
+                        <span class="text-sm font-medium">Test Team</span>
+                        <i class="fa fa-user-circle text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容区域 -->
+    <main class="container mx-auto px-4 py-6">
+        <!-- ASPICE KPI 板块 -->
+        <section class="card mb-6">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
+                <h2 class="card-title mb-2 md:mb-0">ASPICE KPI</h2>
+                <div class="flex items-center space-x-4">
+                    <label for="feature-select" class="text-sm font-medium text-gray-700">Select Feature:</label>
+                    <select id="feature-select" class="dropdown py-2 px-3 text-sm">
+                        <option value="diagnostic">Diagnostic</option>
+                        <option value="wifi">WIFI</option>
+                        <option value="onoff">On off</option>
+                        <option value="vcpu">VCPU</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- 饼图1: Requirement Review Coverage -->
+                <div class="bg-gray-50 rounded-lg p-4">
+                    <h3 class="text-lg font-medium text-center mb-4">Requirement Review Coverage</h3>
+                    <div class="relative h-64">
+                        <canvas id="req-review-chart"></canvas>
+                        <div id="req-review-rate" class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-center">
+                            <span class="text-2xl font-bold">83.3%</span>
+                            <p class="text-xs text-gray-500">REQ Reviewed Rate</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 饼图2: Approved Req Coverage -->
+                <div class="bg-gray-50 rounded-lg p-4">
+                    <h3 class="text-lg font-medium text-center mb-4">Approved Req Coverage</h3>
+                    <div class="relative h-64">
+                        <canvas id="approved-req-chart"></canvas>
+                        <div id="coverage-rate" class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-center">
+                            <span class="text-2xl font-bold">82.4%</span>
+                            <p class="text-xs text-gray-500">Coverage Rate</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 饼图3: Case Automation Status -->
+                <div class="bg-gray-50 rounded-lg p-4">
+                    <h3 class="text-lg font-medium text-center mb-4">Case Automation Status</h3>
+                    <div class="relative h-64">
+                        <canvas id="case-automation-chart"></canvas>
+                        <div id="automation-rate" class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-center">
+                            <span class="text-2xl font-bold">75.0%</span>
+                            <p class="text-xs text-gray-500">Automation Rate</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- REQ Review & Case Design KPI 板块 -->
+        <section class="card mb-6">
+            <h2 class="card-title">REQ Review & Case Design KPI</h2>
+            
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
+                <div class="flex items-center space-x-4 mb-4 md:mb-0">
+                    <label for="time-filter" class="text-sm font-medium text-gray-700">Time Filter:</label>
+                    <select id="time-filter" class="dropdown py-2 px-3 text-sm">
+                        <option value="last-week">Last Week</option>
+                        <option value="last-month" selected>Last Month</option>
+                        <option value="last-quarter">Last Quarter</option>
+                        <option value="custom">Custom</option>
+                    </select>
+                </div>
+                <div id="custom-date-range" class="hidden flex items-center space-x-2">
+                    <input type="date" class="border rounded px-2 py-1 text-sm">
+                    <span class="text-gray-500">to</span>
+                    <input type="date" class="border rounded px-2 py-1 text-sm">
+                    <button class="btn btn-primary text-sm">Apply</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- 柱状图1: REQ Reviewed KPI -->
+                <div class="bg-gray-50 rounded-lg p-4">
+                    <h3 class="text-lg font-medium text-center mb-4">REQ Reviewed KPI</h3>
+                    <div class="h-80">
+                        <canvas id="req-reviewed-chart"></canvas>
+                    </div>
+                </div>
+
+                <!-- 柱状图2: Case Designed KPI -->
+                <div class="bg-gray-50 rounded-lg p-4">
+                    <h3 class="text-lg font-medium text-center mb-4">Case Designed KPI</h3>
+                    <div class="h-80">
+                        <canvas id="case-designed-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Defect KPI 板块 -->
+        <section class="card">
+            <h2 class="card-title">Defect KPI</h2>
+            
+            <!-- 标签页 -->
+            <div class="flex border-b border-gray-200 mb-6">
+                <button id="by-feature-tab" class="tab tab-active">By Feature</button>
+                <button id="by-test-owner-tab" class="tab tab-inactive">By Test Owner</button>
+            </div>
+
+            <!-- 标签页内容 -->
+            <div id="by-feature-content">
+                <!-- 折线图 -->
+                <div class="bg-gray-50 rounded-lg p-4 mb-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-medium">Defect Trend by SW Version</h3>
+                        <div class="flex items-center space-x-4">
+                            <div class="flex items-center">
+                                <span class="inline-block w-3 h-3 bg-primary rounded-full mr-1"></span>
+                                <span class="text-sm">Total Submitted</span>
+                            </div>
+                            <div class="flex items-center">
+                                <span class="inline-block w-3 h-3 bg-danger rounded-full mr-1"></span>
+                                <span class="text-sm">Total Rejected</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="h-80">
+                        <canvas id="defect-trend-chart"></canvas>
+                    </div>
+                </div>
+
+                <!-- 详情展示区域 -->
+                <div id="defect-details" class="bg-gray-50 rounded-lg p-4 hidden">
+                    <h3 id="defect-details-title" class="text-lg font-medium mb-4">E230.0 - Submitted Bugs Details</h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- 严重程度分布 -->
+                        <div>
+                            <h4 class="text-md font-medium mb-3">Severity Distribution</h4>
+                            <div class="h-64">
+                                <canvas id="severity-distribution-chart"></canvas>
+                            </div>
+                        </div>
+                        
+                        <!-- Feature分布 -->
+                        <div>
+                            <h4 class="text-md font-medium mb-3">Feature Distribution</h4>
+                            <div class="h-64">
+                                <canvas id="feature-distribution-chart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="by-test-owner-content" class="hidden">
+                <!-- 时间筛选 -->
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
+                    <div class="flex items-center space-x-4 mb-4 md:mb-0">
+                        <label for="defect-time-filter" class="text-sm font-medium text-gray-700">Time Filter:</label>
+                        <select id="defect-time-filter" class="dropdown py-2 px-3 text-sm">
+                            <option value="last-week">Last Week</option>
+                            <option value="last-month" selected>Last Month</option>
+                            <option value="last-quarter">Last Quarter</option>
+                            <option value="custom">Custom</option>
+                        </select>
+                    </div>
+                    <div id="defect-custom-date-range" class="hidden flex items-center space-x-2">
+                        <input type="date" class="border rounded px-2 py-1 text-sm">
+                        <span class="text-gray-500">to</span>
+                        <input type="date" class="border rounded px-2 py-1 text-sm">
+                        <button class="btn btn-primary text-sm">Apply</button>
+                    </div>
+                </div>
+
+                <!-- 簇状柱状图 -->
+                <div class="bg-gray-50 rounded-lg p-4 mb-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-medium">Defect by Test Owner</h3>
+                        <div class="flex items-center space-x-4">
+                            <div class="flex items-center">
+                                <span class="inline-block w-3 h-3 bg-primary rounded-full mr-1"></span>
+                                <span class="text-sm">Submitted</span>
+                            </div>
+                            <div class="flex items-center">
+                                <span class="inline-block w-3 h-3 bg-danger rounded-full mr-1"></span>
+                                <span class="text-sm">Rejected</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="h-80">
+                        <canvas id="defect-by-owner-chart"></canvas>
+                    </div>
+                </div>
+
+                <!-- 详情展示区域 -->
+                <div id="defect-owner-details" class="bg-gray-50 rounded-lg p-4 hidden">
+                    <h3 id="defect-owner-details-title" class="text-lg font-medium mb-4">Bob - Submitted Bugs Details</h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- 严重程度分布 -->
+                        <div>
+                            <h4 class="text-md font-medium mb-3">Severity Distribution</h4>
+                            <div class="h-64">
+                                <canvas id="owner-severity-chart"></canvas>
+                            </div>
+                        </div>
+                        
+                        <!-- Feature分布 -->
+                        <div>
+                            <h4 class="text-md font-medium mb-3">Feature Distribution</h4>
+                            <div class="h-64">
+                                <canvas id="owner-feature-chart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 模态框 -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-4">
+                <h3 id="modal-title" class="text-xl font-semibold">Modal Title</h3>
+                <button id="close-modal" class="text-gray-500 hover:text-gray-700">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <div id="modal-body">
+                <!-- 模态框内容将通过JavaScript动态填充 -->
+            </div>
+            <div class="mt-6 flex justify-end">
+                <button id="modal-close-btn" class="btn btn-outline">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 模拟数据
+        const mockData = {
+            // ASPICE KPI数据
+            aspiceKpi: {
+                features: ['diagnostic', 'wifi', 'onoff', 'vcpu'],
+                data: {
+                    'diagnostic': {
+                        requirementReviewCoverage: {
+                            total: 120,
+                            approved: 85,
+                            disapproved: 15,
+                            unreviewed: 10,
+                            outOfScope: 10
+                        },
+                        approvedReqCoverage: {
+                            approved: 85,
+                            covered: 70,
+                            notCovered: 15
+                        },
+                        caseAutomationStatus: {
+                            automated: 150,
+                            manual: 50
+                        }
+                    },
+                    'wifi': {
+                        requirementReviewCoverage: {
+                            total: 100,
+                            approved: 70,
+                            disapproved: 10,
+                            unreviewed: 15,
+                            outOfScope: 5
+                        },
+                        approvedReqCoverage: {
+                            approved: 70,
+                            covered: 55,
+                            notCovered: 15
+                        },
+                        caseAutomationStatus: {
+                            automated: 120,
+                            manual: 40
+                        }
+                    },
+                    'onoff': {
+                        requirementReviewCoverage: {
+                            total: 80,
+                            approved: 60,
+                            disapproved: 8,
+                            unreviewed: 7,
+                            outOfScope: 5
+                        },
+                        approvedReqCoverage: {
+                            approved: 60,
+                            covered: 50,
+                            notCovered: 10
+                        },
+                        caseAutomationStatus: {
+                            automated: 90,
+                            manual: 30
+                        }
+                    },
+                    'vcpu': {
+                        requirementReviewCoverage: {
+                            total: 150,
+                            approved: 110,
+                            disapproved: 20,
+                            unreviewed: 15,
+                            outOfScope: 5
+                        },
+                        approvedReqCoverage: {
+                            approved: 110,
+                            covered: 90,
+                            notCovered: 20
+                        },
+                        caseAutomationStatus: {
+                            automated: 180,
+                            manual: 60
+                        }
+                    }
+                }
+            },
+            
+            // REQ Review & Case Design KPI数据
+            reqCaseKpi: {
+                timeRanges: ['last-week', 'last-month', 'last-quarter', 'custom'],
+                testOwners: ['Alice', 'Bob', 'Charlie', 'David', 'Eve'],
+                data: {
+                    'last-week': {
+                        reqReviewed: [15, 12, 10, 8, 7],
+                        caseDesigned: [20, 18, 15, 12, 10]
+                    },
+                    'last-month': {
+                        reqReviewed: [45, 38, 30, 25, 20],
+                        caseDesigned: [60, 52, 45, 38, 30]
+                    },
+                    'last-quarter': {
+                        reqReviewed: [120, 100, 85, 70, 60],
+                        caseDesigned: [150, 135, 120, 100, 85]
+                    }
+                }
+            },
+            
+            // Defect KPI数据
+            defectKpi: {
+                byFeature: {
+                    versions: ['E228.0', 'E229.0', 'E230.0', 'E231.0', 'E232.0'],
+                    totalSubmitted: [25, 32, 28, 20, 15],
+                    totalRejected: [5, 8, 6, 4, 3],
+                    versionDetails: {
+                        'E228.0': {
+                            submitted: {
+                                severity: { critical: 3, blocked: 4, high: 7, medium: 8, low: 3 },
+                                features: { 'diagnostic': 7, 'wifi': 6, 'onoff': 5, 'vcpu': 7 }
+                            },
+                            rejected: {
+                                severity: { critical: 0, blocked: 1, high: 1, medium: 2, low: 1 },
+                                features: { 'diagnostic': 1, 'wifi': 1, 'onoff': 1, 'vcpu': 2 }
+                            }
+                        },
+                        'E229.0': {
+                            submitted: {
+                                severity: { critical: 4, blocked: 6, high: 9, medium: 10, low: 3 },
+                                features: { 'diagnostic': 9, 'wifi': 8, 'onoff': 6, 'vcpu': 9 }
+                            },
+                            rejected: {
+                                severity: { critical: 1, blocked: 2, high: 2, medium: 2, low: 1 },
+                                features: { 'diagnostic': 2, 'wifi': 2, 'onoff': 2, 'vcpu': 2 }
+                            }
+                        },
+                        'E230.0': {
+                            submitted: {
+                                severity: { critical: 2, blocked: 5, high: 8, medium: 10, low: 3 },
+                                features: { 'diagnostic': 8, 'wifi': 6, 'onoff': 5, 'vcpu': 9 }
+                            },
+                            rejected: {
+                                severity: { critical: 0, blocked: 1, high: 2, medium: 2, low: 1 },
+                                features: { 'diagnostic': 2, 'wifi': 1, 'onoff': 2, 'vcpu': 1 }
+                            }
+                        },
+                        'E231.0': {
+                            submitted: {
+                                severity: { critical: 1, blocked: 3, high: 6, medium: 8, low: 2 },
+                                features: { 'diagnostic': 6, 'wifi': 5, 'onoff': 4, 'vcpu': 5 }
+                            },
+                            rejected: {
+                                severity: { critical: 0, blocked: 1, high: 1, medium: 1, low: 1 },
+                                features: { 'diagnostic': 1, 'wifi': 1, 'onoff': 1, 'vcpu': 1 }
+                            }
+                        },
+                        'E232.0': {
+                            submitted: {
+                                severity: { critical: 1, blocked: 2, high: 4, medium: 6, low: 2 },
+                                features: { 'diagnostic': 4, 'wifi': 3, 'onoff': 3, 'vcpu': 5 }
+                            },
+                            rejected: {
+                                severity: { critical: 0, blocked: 0, high: 1, medium: 1, low: 1 },
+                                features: { 'diagnostic': 1, 'wifi': 1, 'onoff': 0, 'vcpu': 1 }
+                            }
+                        }
+                    }
+                },
+                byTestOwner: {
+                    timeRanges: ['last-week', 'last-month', 'last-quarter', 'custom'],
+                    testOwners: ['Alice', 'Bob', 'Charlie', 'David', 'Eve'],
+                    data: {
+                        'last-week': {
+                            submitted: [4, 5, 3, 3, 2],
+                            rejected: [1, 1, 1, 0, 0]
+                        },
+                        'last-month': {
+                            submitted: [12, 15, 8, 10, 5],
+                            rejected: [3, 4, 2, 2, 1]
+                        },
+                        'last-quarter': {
+                            submitted: [35, 42, 25, 30, 18],
+                            rejected: [8, 10, 6, 7, 3]
+                        }
+                    },
+                    ownerDetails: {
+                        'Alice': {
+                            submitted: {
+                                severity: { critical: 1, blocked: 2, high: 3, medium: 4, low: 2 },
+                                features: { 'diagnostic': 3, 'wifi': 2, 'onoff': 4, 'vcpu': 3 }
+                            },
+                            rejected: {
+                                severity: { critical: 0, blocked: 1, high: 1, medium: 1, low: 0 },
+                                features: { 'diagnostic': 1, 'wifi': 1, 'onoff': 1, 'vcpu': 0 }
+                            }
+                        },
+                        'Bob': {
+                            submitted: {
+                                severity: { critical: 1, blocked: 2, high: 4, medium: 6, low: 2 },
+                                features: { 'diagnostic': 4, 'wifi': 3, 'onoff': 5, 'vcpu': 3 }
+                            },
+                            rejected: {
+                                severity: { critical: 0, blocked: 1, high: 1, medium: 1, low: 1 },
+                                features: { 'diagnostic': 1, 'wifi': 1, 'onoff': 1, 'vcpu': 1 }
+                            }
+                        },
+                        'Charlie': {
+                            submitted: {
+                                severity: { critical: 0, blocked: 1, high: 2, medium: 3, low: 2 },
+                                features: { 'diagnostic': 2, 'wifi': 2, 'onoff': 2, 'vcpu': 2 }
+                            },
+                            rejected: {
+                                severity: { critical: 0, blocked: 0, high: 1, medium: 1, low: 0 },
+                                features: { 'diagnostic': 1, 'wifi': 0, 'onoff': 1, 'vcpu': 0 }
+                            }
+                        },
+                        'David': {
+                            submitted: {
+                                severity: { critical: 0, blocked: 1, high: 3, medium: 4, low: 2 },
+                                features: { 'diagnostic': 3, 'wifi': 2, 'onoff': 3, 'vcpu': 2 }
+                            },
+                            rejected: {
+                                severity: { critical: 0, blocked: 0, high: 1, medium: 1, low: 0 },
+                                features: { 'diagnostic': 1, 'wifi': 0, 'onoff': 0, 'vcpu': 1 }
+                            }
+                        },
+                        'Eve': {
+                            submitted: {
+                                severity: { critical: 0, blocked: 0, high: 1, medium: 2, low: 2 },
+                                features: { 'diagnostic': 1, 'wifi': 1, 'onoff': 1, 'vcpu': 2 }
+                            },
+                            rejected: {
+                                severity: { critical: 0, blocked: 0, high: 0, medium: 1, low: 0 },
+                                features: { 'diagnostic': 0, 'wifi': 0, 'onoff': 0, 'vcpu': 1 }
+                            }
+                        }
+                    }
+                }
+            }
+        };
+
+        // 计算REQ reviewed rate
+        function calculateReqReviewedRate(data) {
+            const numerator = data.approved + data.disapproved;
+            const denominator = data.total - data.outOfScope;
+            return denominator > 0 ? (numerator / denominator * 100).toFixed(1) : '0.0';
+        }
+
+        // 计算coverage rate
+        function calculateCoverageRate(data) {
+            return data.approved > 0 ? (data.covered / data.approved * 100).toFixed(1) : '0.0';
+        }
+
+        // 计算automation rate
+        function calculateAutomationRate(data) {
+            const total = data.automated + data.manual;
+            return total > 0 ? (data.automated / total * 100).toFixed(1) : '0.0';
+        }
+
+        // 初始化图表
+        document.addEventListener('DOMContentLoaded', function() {
+            // 初始化ASPICE KPI图表
+            initAspiceCharts('diagnostic');
+            
+            // 初始化REQ Review & Case Design KPI图表
+            initReqCaseCharts('last-month');
+            
+            // 初始化Defect KPI图表
+            initDefectCharts();
+            
+            // 事件监听
+            document.getElementById('feature-select').addEventListener('change', function(e) {
+                initAspiceCharts(e.target.value);
+            });
+            
+            document.getElementById('time-filter').addEventListener('change', function(e) {
+                const timeRange = e.target.value;
+                initReqCaseCharts(timeRange);
+                
+                if (timeRange === 'custom') {
+                    document.getElementById('custom-date-range').classList.remove('hidden');
+                } else {
+                    document.getElementById('custom-date-range').classList.add('hidden');
+                }
+            });
+            
+            document.getElementById('defect-time-filter').addEventListener('change', function(e) {
+                const timeRange = e.target.value;
+                updateDefectByOwnerChart(timeRange);
+                
+                if (timeRange === 'custom') {
+                    document.getElementById('defect-custom-date-range').classList.remove('hidden');
+                } else {
+                    document.getElementById('defect-custom-date-range').classList.add('hidden');
+                }
+            });
+            
+            // 标签页切换
+            document.getElementById('by-feature-tab').addEventListener('click', function() {
+                this.classList.remove('tab-inactive');
+                this.classList.add('tab-active');
+                document.getElementById('by-test-owner-tab').classList.remove('tab-active');
+                document.getElementById('by-test-owner-tab').classList.add('tab-inactive');
+                
+                document.getElementById('by-feature-content').classList.remove('hidden');
+                document.getElementById('by-test-owner-content').classList.add('hidden');
+            });
+            
+            document.getElementById('by-test-owner-tab').addEventListener('click', function() {
+                this.classList.remove('tab-inactive');
+                this.classList.add('tab-active');
+                document.getElementById('by-feature-tab').classList.remove('tab-active');
+                document.getElementById('by-feature-tab').classList.add('tab-inactive');
+                
+                document.getElementById('by-test-owner-content').classList.remove('hidden');
+                document.getElementById('by-feature-content').classList.add('hidden');
+            });
+            
+            // 模态框关闭按钮
+            document.getElementById('close-modal').addEventListener('click', closeModal);
+            document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+        });
+
+        // 初始化ASPICE KPI图表
+        function initAspiceCharts(feature) {
+            const data = mockData.aspiceKpi.data[feature];
+            
+            // 饼图1: Requirement Review Coverage
+            const reqReviewCtx = document.getElementById('req-review-chart').getContext('2d');
+            const reqReviewData = {
+                labels: ['Approved', 'Disapproved', 'Unreviewed', 'Out of Scope'],
+                datasets: [{
+                    data: [data.requirementReviewCoverage.approved, 
+                           data.requirementReviewCoverage.disapproved, 
+                           data.requirementReviewCoverage.unreviewed, 
+                           data.requirementReviewCoverage.outOfScope],
+                    backgroundColor: ['#10b981', '#e02424', '#f59e0b', '#6b7280'],
+                    borderWidth: 1
+                }]
+            };
+            
+            if (window.reqReviewChart) {
+                window.reqReviewChart.destroy();
+            }
+            
+            window.reqReviewChart = new Chart(reqReviewCtx, {
+                type: 'pie',
+                data: reqReviewData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                boxWidth: 12,
+                                padding: 15
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = Math.round((value / total) * 100);
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    },
+                    onClick: function(e, elements) {
+                        if (elements.length > 0) {
+                            const index = elements[0].index;
+                            const label = this.data.labels[index];
+                            
+                            if (label === 'Unreviewed') {
+                                showUnreviewedReqList(feature);
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // 更新REQ reviewed rate
+            document.getElementById('req-review-rate').innerHTML = `
+                <span class="text-2xl font-bold">${calculateReqReviewedRate(data.requirementReviewCoverage)}%</span>
+                <p class="text-xs text-gray-500">REQ Reviewed Rate</p>
+            `;
+            
+            // 饼图2: Approved Req Coverage
+            const approvedReqCtx = document.getElementById('approved-req-chart').getContext('2d');
+            const approvedReqData = {
+                labels: ['Covered', 'Not Covered'],
+                datasets: [{
+                    data: [data.approvedReqCoverage.covered, data.approvedReqCoverage.notCovered],
+                    backgroundColor: ['#10b981', '#e02424'],
+                    borderWidth: 1
+                }]
+            };
+            
+            if (window.approvedReqChart) {
+                window.approvedReqChart.destroy();
+            }
+            
+            window.approvedReqChart = new Chart(approvedReqCtx, {
+                type: 'pie',
+                data: approvedReqData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                boxWidth: 12,
+                                padding: 15
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = Math.round((value / total) * 100);
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    },
+                    onClick: function(e, elements) {
+                        if (elements.length > 0) {
+                            const index = elements[0].index;
+                            const label = this.data.labels[index];
+                            
+                            if (label === 'Covered') {
+                                showCoveredReqList(feature);
+                            } else if (label === 'Not Covered') {
+                                showNotCoveredReqList(feature);
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // 更新coverage rate
+            document.getElementById('coverage-rate').innerHTML = `
+                <span class="text-2xl font-bold">${calculateCoverageRate(data.approvedReqCoverage)}%</span>
+                <p class="text-xs text-gray-500">Coverage Rate</p>
+            `;
+            
+            // 饼图3: Case Automation Status
+            const caseAutomationCtx = document.getElementById('case-automation-chart').getContext('2d');
+            const caseAutomationData = {
+                labels: ['Automated', 'Manual'],
+                datasets: [{
+                    data: [data.caseAutomationStatus.automated, data.caseAutomationStatus.manual],
+                    backgroundColor: ['#1a56db', '#6b7280'],
+                    borderWidth: 1
+                }]
+            };
+            
+            if (window.caseAutomationChart) {
+                window.caseAutomationChart.destroy();
+            }
+            
+            window.caseAutomationChart = new Chart(caseAutomationCtx, {
+                type: 'pie',
+                data: caseAutomationData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                boxWidth: 12,
+                                padding: 15
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = Math.round((value / total) * 100);
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    },
+                    onClick: function(e, elements) {
+                        if (elements.length > 0) {
+                            const index = elements[0].index;
+                            const label = this.data.labels[index];
+                            
+                            if (label === 'Automated') {
+                                showAutomatedCaseList(feature);
+                            } else if (label === 'Manual') {
+                                showManualCaseList(feature);
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // 更新automation rate
+            document.getElementById('automation-rate').innerHTML = `
+                <span class="text-2xl font-bold">${calculateAutomationRate(data.caseAutomationStatus)}%</span>
+                <p class="text-xs text-gray-500">Automation Rate</p>
+            `;
+        }
+
+        // 初始化REQ Review & Case Design KPI图表
+        function initReqCaseCharts(timeRange) {
+            const data = mockData.reqCaseKpi.data[timeRange];
+            const testOwners = mockData.reqCaseKpi.testOwners;
+            
+            // 柱状图1: REQ Reviewed KPI
+            const reqReviewedCtx = document.getElementById('req-reviewed-chart').getContext('2d');
+            
+            // 按数量降序排列
+            const sortedData = testOwners.map((owner, index) => ({
+                owner,
+                count: data.reqReviewed[index]
+            })).sort((a, b) => b.count - a.count);
+            
+            const sortedOwners = sortedData.map(item => item.owner);
+            const sortedCounts = sortedData.map(item => item.count);
+            
+            if (window.reqReviewedChart) {
+                window.reqReviewedChart.destroy();
+            }
+            
+            window.reqReviewedChart = new Chart(reqReviewedCtx, {
+                type: 'bar',
+                data: {
+                    labels: sortedOwners,
+                    datasets: [{
+                        label: 'REQ Reviewed',
+                        data: sortedCounts,
+                        backgroundColor: '#1a56db',
+                        borderColor: '#1a56db',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                precision: 0
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `REQ Reviewed: ${context.raw}`;
+                                }
+                            }
+                        }
+                    },
+                    onClick: function(e, elements) {
+                        if (elements.length > 0) {
+                            const index = elements[0].index;
+                            const owner = this.data.labels[index];
+                            showReviewedReqList(owner, timeRange);
+                        }
+                    }
+                }
+            });
+            
+            // 柱状图2: Case Designed KPI
+            const caseDesignedCtx = document.getElementById('case-designed-chart').getContext('2d');
+            
+            // 按数量降序排列
+            const sortedCaseData = testOwners.map((owner, index) => ({
+                owner,
+                count: data.caseDesigned[index]
+            })).sort((a, b) => b.count - a.count);
+            
+            const sortedCaseOwners = sortedCaseData.map(item => item.owner);
+            const sortedCaseCounts = sortedCaseData.map(item => item.count);
+            
+            if (window.caseDesignedChart) {
+                window.caseDesignedChart.destroy();
+            }
+            
+            window.caseDesignedChart = new Chart(caseDesignedCtx, {
+                type: 'bar',
+                data: {
+                    labels: sortedCaseOwners,
+                    datasets: [{
+                        label: 'Case Designed',
+                        data: sortedCaseCounts,
+                        backgroundColor: '#8b5cf6',
+                        borderColor: '#8b5cf6',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                precision: 0
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `Case Designed: ${context.raw}`;
+                                }
+                            }
+                        }
+                    },
+                    onClick: function(e, elements) {
+                        if (elements.length > 0) {
+                            const index = elements[0].index;
+                            const owner = this.data.labels[index];
+                            showDesignedCaseList(owner, timeRange);
+                        }
+                    }
+                }
+            });
+        }
+
+        // 初始化Defect KPI图表
+        function initDefectCharts() {
+            // 折线图: Defect Trend by SW Version
+            const defectTrendCtx = document.getElementById('defect-trend-chart').getContext('2d');
+            const defectTrendData = {
+                labels: mockData.defectKpi.byFeature.versions,
+                datasets: [
+                    {
+                        label: 'Total Submitted',
+                        data: mockData.defectKpi.byFeature.totalSubmitted,
+                        borderColor: '#1a56db',
+                        backgroundColor: 'rgba(26, 86, 219, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#1a56db',
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    },
+                    {
+                        label: 'Total Rejected',
+                        data: mockData.defectKpi.byFeature.totalRejected,
+                        borderColor: '#e02424',
+                        backgroundColor: 'rgba(224, 36, 36, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#e02424',
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    }
+                ]
+            };
+            
+            if (window.defectTrendChart) {
+                window.defectTrendChart.destroy();
+            }
+            
+            window.defectTrendChart = new Chart(defectTrendCtx, {
+                type: 'line',
+                data: defectTrendData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                precision: 0
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        }
+                    },
+                    onClick: function(e, elements) {
+                        if (elements.length > 0) {
+                            const index = elements[0].index;
+                            const version = this.data.labels[index];
+                            const datasetIndex = elements[0].datasetIndex;
+                            const type = datasetIndex === 0 ? 'submitted' : 'rejected';
+                            
+                            showDefectDetails(version, type);
+                        }
+                    }
+                }
+            });
+            
+            // 初始化Defect by Test Owner图表
+            updateDefectByOwnerChart('last-month');
+        }
+
+        // 更新Defect by Test Owner图表
+        function updateDefectByOwnerChart(timeRange) {
+            const data = mockData.defectKpi.byTestOwner.data[timeRange];
+            const testOwners = mockData.defectKpi.byTestOwner.testOwners;
+            
+            const defectByOwnerCtx = document.getElementById('defect-by-owner-chart').getContext('2d');
+            
+            if (window.defectByOwnerChart) {
+                window.defectByOwnerChart.destroy();
+            }
+            
+            window.defectByOwnerChart = new Chart(defectByOwnerCtx, {
+                type: 'bar',
+                data: {
+                    labels: testOwners,
+                    datasets: [
+                        {
+                            label: 'Submitted',
+                            data: data.submitted,
+                            backgroundColor: '#1a56db',
+                            borderColor: '#1a56db',
+                            borderWidth: 1,
+                            order: 2
+                        },
+                        {
+                            label: 'Rejected',
+                            data: data.rejected,
+                            backgroundColor: '#e02424',
+                            borderColor: '#e02424',
+                            borderWidth: 1,
+                            order: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                precision: 0
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        }
+                    },
+                    onClick: function(e, elements) {
+                        if (elements.length > 0) {
+                            const index = elements[0].index;
+                            const owner = this.data.labels[index];
+                            const datasetIndex = elements[0].datasetIndex;
+                            const type = datasetIndex === 0 ? 'submitted' : 'rejected';
+                            
+                            showDefectOwnerDetails(owner, type);
+                        }
+                    }
+                }
+            });
+        }
+
+        // 显示Defect详情
+        function showDefectDetails(version, type) {
+            const details = mockData.defectKpi.byFeature.versionDetails[version][type];
+            const typeText = type === 'submitted' ? 'Submitted' : 'Rejected';
+            
+            // 更新标题
+            document.getElementById('defect-details-title').textContent = `${version} - ${typeText} Bugs Details`;
+            
+            // 严重程度分布图表
+            const severityCtx = document.getElementById('severity-distribution-chart').getContext('2d');
+            const severityData = {
+                labels: ['Critical', 'Blocked', 'High', 'Medium', 'Low'],
+                datasets: [{
+                    data: [
+                        details.severity.critical,
+                        details.severity.blocked,
+                        details.severity.high,
+                        details.severity.medium,
+                        details.severity.low
+                    ],
+                    backgroundColor: ['#dc2626', '#f59e0b', '#ef4444', '#6366f1', '#8b5cf6'],
+                    borderWidth: 1
+                }]
+            };
+            
+            if (window.severityDistributionChart) {
+                window.severityDistributionChart.destroy();
+            }
+            
+            window.severityDistributionChart = new Chart(severityCtx, {
+                type: 'pie',
+                data: severityData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                boxWidth: 12,
+                                padding: 10
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = total > 0 ? Math.round((value / total) * 100) : 0;
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Feature分布图表
+            const featureCtx = document.getElementById('feature-distribution-chart').getContext('2d');
+            const featureLabels = Object.keys(details.features);
+            const featureValues = Object.values(details.features);
+            
+            const featureData = {
+                labels: featureLabels.map(label => label.charAt(0).toUpperCase() + label.slice(1)),
+                datasets: [{
+                    data: featureValues,
+                    backgroundColor: ['#1a56db', '#10b981', '#f59e0b', '#8b5cf6'],
+                    borderWidth: 1
+                }]
+            };
+            
+            if (window.featureDistributionChart) {
+                window.featureDistributionChart.destroy();
+            }
+            
+            window.featureDistributionChart = new Chart(featureCtx, {
+                type: 'doughnut',
+                data: featureData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                boxWidth: 12,
+                                padding: 10
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = total > 0 ? Math.round((value / total) * 100) : 0;
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // 显示详情区域
+            document.getElementById('defect-details').classList.remove('hidden');
+        }
+
+        // 显示Defect Owner详情
+        function showDefectOwnerDetails(owner, type) {
+            const details = mockData.defectKpi.byTestOwner.ownerDetails[owner][type];
+            const typeText = type === 'submitted' ? 'Submitted' : 'Rejected';
+            
+            // 更新标题
+            document.getElementById('defect-owner-details-title').textContent = `${owner} - ${typeText} Bugs Details`;
+            
+            // 严重程度分布图表
+            const severityCtx = document.getElementById('owner-severity-chart').getContext('2d');
+            const severityData = {
+                labels: ['Critical', 'Blocked', 'High', 'Medium', 'Low'],
+                datasets: [{
+                    data: [
+                        details.severity.critical,
+                        details.severity.blocked,
+                        details.severity.high,
+                        details.severity.medium,
+                        details.severity.low
+                    ],
+                    backgroundColor: ['#dc2626', '#f59e0b', '#ef4444', '#6366f1', '#8b5cf6'],
+                    borderWidth: 1
+                }]
+            };
+            
+            if (window.ownerSeverityChart) {
+                window.ownerSeverityChart.destroy();
+            }
+            
+            window.ownerSeverityChart = new Chart(severityCtx, {
+                type: 'pie',
+                data: severityData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                boxWidth: 12,
+                                padding: 10
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = total > 0 ? Math.round((value / total) * 100) : 0;
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Feature分布图表
+            const featureCtx = document.getElementById('owner-feature-chart').getContext('2d');
+            const featureLabels = Object.keys(details.features);
+            const featureValues = Object.values(details.features);
+            
+            const featureData = {
+                labels: featureLabels.map(label => label.charAt(0).toUpperCase() + label.slice(1)),
+                datasets: [{
+                    data: featureValues,
+                    backgroundColor: ['#1a56db', '#10b981', '#f59e0b', '#8b5cf6'],
+                    borderWidth: 1
+                }]
+            };
+            
+            if (window.ownerFeatureChart) {
+                window.ownerFeatureChart.destroy();
+            }
+            
+            window.ownerFeatureChart = new Chart(featureCtx, {
+                type: 'doughnut',
+                data: featureData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                boxWidth: 12,
+                                padding: 10
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = total > 0 ? Math.round((value / total) * 100) : 0;
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // 显示详情区域
+            document.getElementById('defect-owner-details').classList.remove('hidden');
+        }
+
+        // 显示模态框
+        function showModal(title, content) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-body').innerHTML = content;
+            document.getElementById('modal').classList.remove('hidden');
+        }
+
+        // 关闭模态框
+        function closeModal() {
+            document.getElementById('modal').classList.add('hidden');
+        }
+
+        // 生成随机REQ ID
+        function generateReqId() {
+            return 'REQ-' + Math.floor(Math.random() * 10000).toString().padStart(5, '0');
+        }
+
+        // 生成随机Case ID
+        function generateCaseId() {
+            return 'CASE-' + Math.floor(Math.random() * 10000).toString().padStart(5, '0');
+        }
+
+        // 生成随机日期
+        function generateRandomDate(days) {
+            const date = new Date();
+            date.setDate(date.getDate() - Math.floor(Math.random() * days));
+            return date.toISOString().split('T')[0];
+        }
+
+        // 显示Unreviewed Req List
+        function showUnreviewedReqList(feature) {
+            const count = mockData.aspiceKpi.data[feature].requirementReviewCoverage.unreviewed;
+            const title = `Unreviewed Requirements (${count}) - ${feature.charAt(0).toUpperCase() + feature.slice(1)}`;
+            
+            let content = `
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Req ID</th>
+                                <th>Description</th>
+                                <th>Priority</th>
+                                <th>Created Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            for (let i = 0; i < count; i++) {
+                const priority = ['High', 'Medium', 'Low'][Math.floor(Math.random() * 3)];
+                const priorityClass = priority === 'High' ? 'badge-danger' : 
+                                     priority === 'Medium' ? 'badge-warning' : 'badge-success';
+                
+                content += `
+                    <tr>
+                        <td>${generateReqId()}</td>
+                        <td>Requirement description for ${feature} feature</td>
+                        <td><span class="badge ${priorityClass}">${priority}</span></td>
+                        <td>${generateRandomDate(30)}</td>
+                    </tr>
+                `;
+            }
+            
+            content += `
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            
+            showModal(title, content);
+        }
+
+        // 显示Covered Req List
+        function showCoveredReqList(feature) {
+            const count = mockData.aspiceKpi.data[feature].approvedReqCoverage.covered;
+            const title = `Covered Requirements (${count}) - ${feature.charAt(0).toUpperCase() + feature.slice(1)}`;
+            
+            let content = `
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Req ID</th>
+                                <th>Description</th>
+                                <th>Priority</th>
+                                <th>Covered By</th>
+                                <th>Coverage Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            for (let i = 0; i < count; i++) {
+                const priority = ['High', 'Medium', 'Low'][Math.floor(Math.random() * 3)];
+                const priorityClass = priority === 'High' ? 'badge-danger' : 
+                                     priority === 'Medium' ? 'badge-warning' : 'badge-success';
+                
+                content += `
+                    <tr>
+                        <td>${generateReqId()}</td>
+                        <td>Requirement description for ${feature} feature</td>
+                        <td><span class="badge ${priorityClass}">${priority}</span></td>
+                        <td>${generateCaseId()}</td>
+                        <td>${generateRandomDate(60)}</td>
+                    </tr>
+                `;
+            }
+            
+            content += `
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            
+            showModal(title, content);
+        }
+
+        // 显示Not Covered Req List
+        function showNotCoveredReqList(feature) {
+            const count = mockData.aspiceKpi.data[feature].approvedReqCoverage.notCovered;
+            const title = `Not Covered Requirements (${count}) - ${feature.charAt(0).toUpperCase() + feature.slice(1)}`;
+            
+            let content = `
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Req ID</th>
+                                <th>Description</th>
+                                <th>Priority</th>
+                                <th>Approved Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            for (let i = 0; i < count; i++) {
+                const priority = ['High', 'Medium', 'Low'][Math.floor(Math.random() * 3)];
+                const priorityClass = priority === 'High' ? 'badge-danger' : 
+                                     priority === 'Medium' ? 'badge-warning' : 'badge-success';
+                
+                content += `
+                    <tr>
+                        <td>${generateReqId()}</td>
+                        <td>Requirement description for ${feature} feature</td>
+                        <td><span class="badge ${priorityClass}">${priority}</span></td>
+                        <td>${generateRandomDate(45)}</td>
+                    </tr>
+                `;
+            }
+            
+            content += `
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            
+            showModal(title, content);
+        }
+
+        // 显示Automated Case List
+        function showAutomatedCaseList(feature) {
+            const count = mockData.aspiceKpi.data[feature].caseAutomationStatus.automated;
+            const title = `Automated Test Cases (${count}) - ${feature.charAt(0).toUpperCase() + feature.slice(1)}`;
+            
+            let content = `
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Case ID</th>
+                                <th>Description</th>
+                                <th>Status</th>
+                                <th>Last Run</th>
+                                <th>Execution Time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            for (let i = 0; i < count; i++) {
+                const status = ['Passed', 'Failed', 'Blocked'][Math.floor(Math.random() * 3)];
+                const statusClass = status === 'Passed' ? 'badge-success' : 
+                                   status === 'Failed' ? 'badge-danger' : 'badge-warning';
+                
+                content += `
+                    <tr>
+                        <td>${generateCaseId()}</td>
+                        <td>Test case description for ${feature} feature</td>
+                        <td><span class="badge ${statusClass}">${status}</span></td>
+                        <td>${generateRandomDate(7)}</td>
+                        <td>${(Math.random() * 10 + 1).toFixed(2)}s</td>
+                    </tr>
+                `;
+            }
+            
+            content += `
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            
+            showModal(title, content);
+        }
+
+        // 显示Manual Case List
+        function showManualCaseList(feature) {
+            const count = mockData.aspiceKpi.data[feature].caseAutomationStatus.manual;
+            const title = `Manual Test Cases (${count}) - ${feature.charAt(0).toUpperCase() + feature.slice(1)}`;
+            
+            let content = `
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Case ID</th>
+                                <th>Description</th>
+                                <th>Priority</th>
+                                <th>Assigned To</th>
+                                <th>Last Updated</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            const testOwners = ['Alice', 'Bob', 'Charlie', 'David', 'Eve'];
+            
+            for (let i = 0; i < count; i++) {
+                const priority = ['High', 'Medium', 'Low'][Math.floor(Math.random() * 3)];
+                const priorityClass = priority === 'High' ? 'badge-danger' : 
+                                     priority === 'Medium' ? 'badge-warning' : 'badge-success';
+                
+                content += `
+                    <tr>
+                        <td>${generateCaseId()}</td>
+                        <td>Test case description for ${feature} feature</td>
+                        <td><span class="badge ${priorityClass}">${priority}</span></td>
+                        <td>${testOwners[Math.floor(Math.random() * testOwners.length)]}</td>
+                        <td>${generateRandomDate(14)}</td>
+                    </tr>
+                `;
+            }
+            
+            content += `
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            
+            showModal(title, content);
+        }
+
+        // 显示Reviewed Req List
+        function showReviewedReqList(owner, timeRange) {
+            const timeText = timeRange === 'last-week' ? 'Last Week' : 
+                           timeRange === 'last-month' ? 'Last Month' : 'Last Quarter';
+            
+            // 查找该owner在选定时间范围内的REQ reviewed数量
+            const ownerIndex = mockData.reqCaseKpi.testOwners.indexOf(owner);
+            const count = mockData.reqCaseKpi.data[timeRange].reqReviewed[ownerIndex];
+            
+            const title = `Reviewed Requirements by ${owner} (${timeText})`;
+            
+            let content = `
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Req ID</th>
+                                <th>Description</th>
+                                <th>Status</th>
+                                <th>Reviewed Date</th>
+                                <th>Comments</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            for (let i = 0; i < count; i++) {
+                const status = ['Approved', 'Disapproved'][Math.floor(Math.random() * 2)];
+                const statusClass = status === 'Approved' ? 'badge-success' : 'badge-danger';
+                
+                content += `
+                    <tr>
+                        <td>${generateReqId()}</td>
+                        <td>Requirement description</td>
+                        <td><span class="badge ${statusClass}">${status}</span></td>
+                        <td>${generateRandomDate(timeRange === 'last-week' ? 7 : timeRange === 'last-month' ? 30 : 90)}</td>
+                        <td>Reviewed by ${owner}</td>
+                    </tr>
+                `;
+            }
+            
+            content += `
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            
+            showModal(title, content);
+        }
+
+        // 显示Designed Case List
+        function showDesignedCaseList(owner, timeRange) {
+            const timeText = timeRange === 'last-week' ? 'Last Week' : 
+                           timeRange === 'last-month' ? 'Last Month' : 'Last Quarter';
+            
+            // 查找该owner在选定时间范围内的Case designed数量
+            const ownerIndex = mockData.reqCaseKpi.testOwners.indexOf(owner);
+            const count = mockData.reqCaseKpi.data[timeRange].caseDesigned[ownerIndex];
+            
+            const title = `Designed Test Cases by ${owner} (${timeText})`;
+            
+            let content = `
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Case ID</th>
+                                <th>Description</th>
+                                <th>Type</th>
+                                <th>Status</th>
+                                <th>Created Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            for (let i = 0; i < count; i++) {
+                const type = ['Functional', 'Performance', 'Security', 'Compatibility'][Math.floor(Math.random() * 4)];
+                const status = ['Reviewed', 'Not Reviewed'][Math.floor(Math.random() * 2)];
+                const statusClass = status === 'Reviewed' ? 'badge-success' : 'badge-warning';
+                
+                content += `
+                    <tr>
+                        <td>${generateCaseId()}</td>
+                        <td>Test case description</td>
+                        <td>${type}</td>
+                        <td><span class="badge ${statusClass}">${status}</span></td>
+                        <td>${generateRandomDate(timeRange === 'last-week' ? 7 : timeRange === 'last-month' ? 30 : 90)}</td>
+                    </tr>
+                `;
+            }
+            
+            content += `
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            
+            showModal(title, content);
+        }
+    </script>
+</body>
+</html>
+
+    
